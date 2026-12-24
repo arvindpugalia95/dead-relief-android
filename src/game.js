@@ -39,7 +39,8 @@ const post=new ShaderPass({uniforms:{tDiffuse:{value:null},ca:{value:0},t:{value
  float l=dot(c,vec3(.3,.6,.1));c=mix(c,vec3(l)*vec3(.9,1.02,1.08),slow*.55);c=mix(c,c*c*(3.-2.*c),.22);c*=1.-r*(.75+slow*.8);c+=(h(u*713.+t)-.5)*.035;gl_FragColor=vec4(c,1.);}`});comp.addPass(post);
 let pr=Math.min(devicePixelRatio||1,isTouch?1.25:1.5);
 function resize(){if(!innerWidth||!innerHeight)return;const w=innerWidth,h=innerHeight;gl.setPixelRatio(pr);gl.setSize(w,h,false);comp.setPixelRatio(pr);comp.setSize(w,h);bloom.resolution.set(w/2,h/2);cam.aspect=gcam.aspect=w/h;gcam.fov=w<h?66:52;gcam.updateProjectionMatrix();cam.updateProjectionMatrix()}
-addEventListener('resize',resize);
+addEventListener('resize',()=>{resize();if(G.state!=='play')render()});
+$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();console.warn('graphics lost, reloading');setTimeout(()=>location.reload(),400)});
 
 // ---------- particles (smoke, fire, sparks) in one draw call
 const PN=600,pp=[],pg=new T.BufferGeometry(),pA=new Float32Array(PN*3),pC=new Float32Array(PN*4),pS=new Float32Array(PN*3);let pi=0;
@@ -275,7 +276,7 @@ const stick={x:0,y:0,id:null},aim={id:null,fire:null};
 let autoF=store.get('auto',0),gfx=store.get('gfx',0);
 const labels=()=>{$('auto').textContent='Auto fire: '+(autoF?'on':'off');$('gfx').textContent='Graphics: '+['auto','low','high'][gfx]};labels();
 $('auto').onclick=()=>{autoF=autoF?0:1;store.set('auto',autoF);labels()};
-$('gfx').onclick=()=>{gfx=(gfx+1)%3;store.set('gfx',gfx);store.set('q',0);setQ(gfx===1?5:0);labels()};
+$('gfx').onclick=()=>{gfx=(gfx+1)%3;store.set('gfx',gfx);store.set('q',0);wantQ=gfx===1?5:0;labels()};
 // Android back button: returns 1 when the app should close
 window.onAppBack=()=>{if(G.state==='play'){pause();return 0}if(G.state==='menu')return 1;$('bMenu').onclick();return 0};
 // is the crosshair on a living zombie, with nothing solid in between?
@@ -344,13 +345,13 @@ function view(dt){ // real-time part: aim, recoil and gun animation do not slow 
   if(G.comboT>0){G.comboT-=dt*G.ts;if(G.comboT<=0)G.combo=0}hmT-=dt;$('hm').style.opacity=hmT>0?Math.min(1,hmT*9):0;$('hm').style.transform=`scale(${1+Math.max(0,hmT)*1.6})`;kP2*=Math.exp(-dt*9);$('kn').style.transform=`scale(${1+kP2*.28})`;cbT-=dt;$('combo').style.opacity=cl(cbT*2.5,0,1);$('ct').style.transform=`scale(${1+Math.max(0,cbT-.9)*2.2})`;$('sm').firstElementChild.style.transform=`scaleX(${G.meter})`;$('hp').firstElementChild.style.transform=`scaleX(${me.hp/PK.max})`;$('hurt').style.opacity=G.calm?0:cl(Math.max(1-me.hurtT*1.6,(45-me.hp)/70),0,.9);$('x').style.setProperty('--g',(cur==='shotgun'?16:7)*lerp(1,.6,ads)+Math.min(26,Math.abs(kP.x)*330+mv*1.2)+'px');$('x').style.opacity=rel>0||(ads>.6&&cur!=='shotgun')?.25:1}
 
 // ---------- loop, with automatic quality
-let last=0,fT=0,fN=0,q=0,plain=false;
+let last=0,fT=0,fN=0,q=0,plain=false,wantQ=-1;
 const PR0=Math.min(devicePixelRatio||1,1.5);
 function setQ(n){q=n;pr=PR0*[1,.85,.72,.72,.6,.6,.5][n];bloom.enabled=n<3;const sh=n<3?1024:512;if(sun.shadow.mapSize.x!==sh){sun.shadow.mapSize.setScalar(sh);sun.shadow.map?.dispose();sun.shadow.map=null}plain=n>=5;resize()}
 function render(){drawZ();pmat.uniforms.h.value=innerHeight*pr;dome.material.uniforms.t.value=G.time;
   if(plain){gl.setRenderTarget(null);gl.autoClear=true;gl.render(scene,cam);gl.autoClear=false;gl.clearDepth();gl.render(gs,gcam);gl.autoClear=true}else comp.render()}
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw);pad(dt);if(G.state==='pause'||G.state==='perk'){fT=fN=0;return}view(dt);sim(dt*(G.hs>0?.06:G.ts)*(G.over?.3:1));render();
-  if(raw<.2&&gfx===0){fT+=raw;if(++fN>=50){const a=fT/fN;fT=fN=0;if(a>.0235&&q<6){setQ(q+1);store.set('q',q)}}}}
+function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;const dt=Math.min(.05,raw);pad(dt);if(wantQ>=0){setQ(wantQ);store.set('q',q);console.info('quality step '+q);wantQ=-1;render()}if(G.state==='pause'||G.state==='perk'){fT=fN=0;return}view(dt);sim(dt*(G.hs>0?.06:G.ts)*(G.over?.3:1));render();
+  if(raw<.2&&gfx===0){fT+=raw;if(++fN>=50){const a=fT/fN;fT=fN=0;if(a>.0235&&q<6)wantQ=q+1}}}
 setQ(gfx===1?5:gfx===2?0:Math.min(6,store.get('q',0)));crowd();
 window.__g={G,me,W,PK,sim,view,render,shoot,equip,begin,kickM,explode,throwNade,perks,setQ,V,kP,gm,stick,barrels,get zs(){return zs},set ads(v){adsOn=v},reload,slowmo,gl};
 Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{gl.compile(scene,cam);gl.compile(gs,gcam);for(const b of ['bUnwind','bSurvive'])$(b).disabled=false;
