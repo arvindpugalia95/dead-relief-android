@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dead Relief</title>
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--bone:#fff1df;--red:#ff4a2b;--ink:#1c1210;--l:max(18px,env(safe-area-inset-left));--r:max(18px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1610;color:var(--bone);font:600 15px/1.4 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+h1,h2,.big{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:900;margin:0;line-height:.9}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;padding:0}
+[hidden]{display:none!important}
+.panel{position:fixed;inset:0;display:flex;padding:16px var(--r) 18px calc(var(--l) + 14px);background:linear-gradient(80deg,rgba(28,14,10,.9) 0,rgba(28,14,10,.6) 50%,transparent 82%);overflow:auto;touch-action:pan-y;z-index:5}
+.panel>div{max-width:620px;margin:auto 0 0}#menu>div{max-width:750px}
+.panel h1{font-size:clamp(56px,25vh,130px);margin-left:-.03em}
+.panel h2{font-size:clamp(44px,17vh,90px)}
+.panel p{margin:8px 0 14px;font-size:16px;max-width:32em}
+#best{margin:0 0 10px;font-size:15px}#best:empty{display:none}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+.go button{min-height:58px;padding:9px 20px;text-align:left;background:var(--bone);color:var(--ink);font:900 26px/1 "Big Shoulders Display",Impact,sans-serif}
+.go button small{display:block;font:600 14px/1.25 Barlow,sans-serif;margin-top:4px}
+#menu .go button:first-child,#pause .go button:first-child{background:var(--red);color:#1c0905}
+#picks{flex-wrap:nowrap}#picks button{flex:1 1 0;width:186px;min-height:104px;padding:14px 16px;display:block}
+#perk>div{max-width:700px}
+.go button:active,.set button:active{transform:scale(.96)}
+.set{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:14px;align-items:center;font-size:14px}
+.set label{display:flex;align-items:center;gap:8px;min-height:44px}
+.set input{accent-color:var(--red);width:80px;height:30px}
+.set button{background:rgba(255,241,223,.18);min-height:44px;padding:0 12px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:4;text-shadow:0 2px 8px rgba(40,10,0,.6)}
+#kills{position:absolute;left:var(--l);top:12px}
+#kills .big{font-size:52px;transform-origin:0 50%}
+#bars{position:absolute;left:calc(var(--l) + 112px);top:16px;width:128px;font-size:13px;line-height:1.2}
+.bar{height:8px;background:rgba(28,14,10,.6);margin:2px 0 7px}.bar i{display:block;height:100%;width:100%;background:var(--bone);transform-origin:0 50%}
+#hp i{background:var(--red)}
+#combo{position:absolute;left:0;right:0;top:21%;text-align:center;opacity:0}
+#combo .big{font-size:clamp(40px,14vh,76px)}
+#gun{position:absolute;right:calc(var(--r) + 62px);top:12px;display:flex;align-items:center;gap:12px}
+#gun .big{font-size:48px;min-width:1.1em;text-align:right}#gn{display:none}
+#slots{display:flex;gap:6px}
+#slots button{pointer-events:auto;touch-action:none;background:rgba(28,14,10,.55);width:62px;height:46px;font-size:13px;text-shadow:none}
+#slots button.on{background:var(--bone);color:var(--ink)}
+#x{position:absolute;left:50%;top:50%;--g:10px;--c:#fff}#x.on{--c:#ff5a3a}
+#x i{position:absolute;background:var(--c);box-shadow:0 0 3px rgba(0,0,0,.8)}
+#x i:nth-child(1),#x i:nth-child(2){width:2px;height:9px;left:-1px}#x i:nth-child(3),#x i:nth-child(4){height:2px;width:9px;top:-1px}
+#x i:nth-child(1){bottom:var(--g)}#x i:nth-child(2){top:var(--g)}#x i:nth-child(3){right:var(--g)}#x i:nth-child(4){left:var(--g)}
+#x i:nth-child(5){width:3px;height:3px;left:-1.5px;top:-1.5px}
+#hm{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;opacity:0}
+#hurt{position:absolute;inset:0;background:radial-gradient(transparent 45%,rgba(190,10,0,.75));opacity:0}
+#touch{position:fixed;inset:0;z-index:3;touch-action:none}
+#touch button{position:absolute;border-radius:50%;background:rgba(28,14,10,.46);border:2px solid rgba(255,241,223,.6);font-size:13px;width:60px;height:60px;touch-action:none;text-shadow:0 1px 3px #000}
+#touch button.on{background:var(--bone);color:var(--ink);text-shadow:none}
+#touch button:active{border-color:#fff;background-color:rgba(255,241,223,.4)}
+#tFire{right:calc(var(--r) + 14px);bottom:34px;width:98px!important;height:98px!important;background:rgba(255,74,43,.62)!important;font-size:17px!important}
+#tAim{right:calc(var(--r) + 126px);bottom:22px}
+#tNade{right:calc(var(--r) + 122px);bottom:94px;overflow:hidden}
+#tNade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--cd,0)*100%);background:rgba(0,0,0,.62)}
+#tKick{right:calc(var(--r) + 64px);bottom:146px}
+#tSlow{right:calc(var(--r) - 8px);bottom:146px}
+#tRel{right:calc(var(--r) + 198px);bottom:22px}
+#tPause{right:var(--r);top:12px;width:46px!important;height:46px!important}
+#stick{position:absolute;width:120px;height:120px;border:2px solid rgba(255,241,223,.45);border-radius:50%;left:calc(var(--l) + 24px);bottom:28px;pointer-events:none}
+#stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,241,223,.5)}
+#turn{display:none}@media (orientation:portrait){#turn{display:flex;position:fixed;inset:0;z-index:9;background:#2a1610;align-items:center;justify-content:center;font-size:22px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<section class="panel" id="menu"><div>
+<h1>Dead Relief</h1>
+<p>Bad day? They're all coming down this street. Nothing here needs saving, just shoot.</p><p id="best"></p>
+<div class="go"><button id="bUnwind" disabled>Unwind<small>You can't die</small></button><button id="bSurvive" disabled>Survive<small>Waves, upgrades, and they bite</small></button></div>
+<div class="set"><label for="sens">Aim speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label><label for="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><button id="auto"></button><button id="gfx"></button><button id="goo">Blood: red</button></div>
+</div></section>
+<section class="panel" id="pause" hidden><div><h2 id="pTitle">Paused</h2><p id="pText"></p>
+<div class="go"><button id="bResume">Resume</button><button id="bMenu">Main menu</button></div></div></section>
+<section class="panel" id="perk" hidden><div><h2 id="wDone"></h2><p>Pick one upgrade for this run.</p><div class="go" id="picks"></div></div></section>
+<div id="hud" hidden>
+<div id="hurt"></div>
+<div id="kills"><div class="big" id="kn">0</div><span id="wave">kills</span></div>
+<div id="combo"><div class="big" id="ct"></div></div>
+<div id="x"><i></i><i></i><i></i><i></i><i></i></div>
+<svg id="hm" viewBox="0 0 44 44"><path d="M6 6l10 10M38 6L28 16M6 38l10-10M38 38L28 28" stroke="#fff" stroke-width="4"/></svg>
+<div id="bars"><div id="hpw">Health<div class="bar" id="hp"><i></i></div></div>Slow motion<div class="bar" id="sm"><i></i></div></div>
+<div id="gun"><div class="big" id="am">8</div><span id="gn"></span><div id="slots"></div></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tFire">Fire</button><button id="tAim">Zoom</button><button id="tNade">Bomb</button><button id="tKick">Kick</button><button id="tSlow">Slow</button><button id="tRel">Reload</button><button id="tPause">II</button></div>
+<div id="turn">Turn your phone sideways</div>
+<script>/*GAME*/</script>
+</body></html>

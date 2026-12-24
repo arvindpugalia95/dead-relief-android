@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="icon_bg">#E2542C</color>
+  <color name="splash">#2A1610</color>
+  <style name="App" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+    <item name="android:windowBackground">@color/splash</item>
+  </style>
+</resources>
